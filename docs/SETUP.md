@@ -56,3 +56,13 @@
 | Added producer config + `LogEventProducer` + `LogEventProducerTest` | Send `LogEvent` JSON to Kafka, keyed by service | `./mvnw test` runs a Mockito unit test (no Kafka needed) |
 | Added `simulator/` package + `application-local.yml` + `LogGeneratorTest` | Publish realistic fake logs on demand | `POST /api/simulator/...` sends logs to `application-logs`; default profile is now `local` |
 | Added consumer config, `LogEventConsumer`, `LogIngestionService`, `KafkaErrorHandlingConfig`, tests | Read logs back, validate, retry, DLT | Starting the app now consumes `application-logs` with group `incident-intel-processor`; `./mvnw test` = 8 tests, listeners off in tests |
+
+## Code steps (Day 2)
+
+| Step | Why | Effect |
+|---|---|---|
+| Branch `feature/day2-elasticsearch` | Keep Day 2 work separate until reviewed | — |
+| Added Elasticsearch + Kibana to `docker-compose.yml` | Log search + dashboards | +~2.5 GB RAM while running; volume `es-data` |
+| Added Spring Data Elasticsearch, `LogDocument`, `LogDocumentRepository`, `LogIndexer` | Store every consumed log in Elasticsearch | App startup creates index `application-logs`; each consumed log becomes one document |
+| Added search API: `LogSearchService`, `LogSearchController`, `GlobalExceptionHandler`, `PageResponse` | Search logs + top recurring errors | `GET /api/logs`, `GET /api/logs/top-errors`; 13 tests |
+| Built Kibana dashboard *Incident Intelligence – Logs* + exported to `kibana/incident-intelligence-logs.ndjson` | Visual view of errors | Data view `application-logs`; 5 charts: errors by service, errors over time, logs by level, top exceptions, recent errors |

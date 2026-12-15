@@ -96,9 +96,31 @@ KafkaLogConsumer ──┐
 HttpIngestController (ec2 demo, admin key) ──┘
         ├─ validate (jakarta Validator) ✅ -> InvalidLogEventException (not retryable)
         ├─ metric logs.ingested{service,level} ✅
-        ├─ LogIndexer.index(event)          📝 Day 2 (if app.elasticsearch.enabled)
+        ├─ LogIndexer.index(event)          ✅ Day 2 (only if app.elasticsearch.enabled)
         └─ IncidentDetector.onLog(event)    📝 Day 3 (ERROR only)
 ```
+
+## 4a. Elasticsearch index ✅ (`logs/LogDocument`, `LogDocumentRepository`, `LogIndexer`)
+
+| Setting | Value | Why |
+|---|---|---|
+| Index | `application-logs` (`app.elasticsearch.index-name`) | Created on startup from the `LogDocument` mapping |
+| Shards / replicas | 1 / 0 | Single node; a replica can't sit on the same node (index would stay yellow) |
+| Document id | `eventId` | Re-indexing the same event overwrites → no duplicates |
+| `serviceName`, `logLevel`, `exceptionType`, `traceId`, `correlationId`, `environment`, `eventId` | `keyword` | Exact filters, sorting, aggregations |
+| `message` | `text` + `message.keyword` | Full-text search + exact grouping |
+| `timestamp` | `date` (millisecond precision) | Time-range queries, histograms |
+| `_class` type hint | disabled | Keeps documents clean |
+| ES down | `save` throws → Kafka retries ×2 → DLT | Nothing lost; DLT can be replayed |
+
+## 4b. Log search ✅ (`LogSearchService`, `LogSearchController`)
+
+- Query = `bool { filter: [term..., range(timestamp)] }`: filters only (no scoring), cacheable, fast.
+- Sorted by `timestamp` desc; `track_total_hits=true` for exact totals.
+- Guards: `size` 1–100, `(page+1)*size ≤ 10,000` (Elasticsearch result window), `from` ≤ `to`.
+- Top errors: `terms(exceptionType)` → sub-`terms(serviceName)` over ERRORs in the last N minutes; `size 0` (counts only, no documents).
+- ES disabled → `LogSearchService` bean absent → controller returns **503**.
+- Errors: `GlobalExceptionHandler` (extends `ResponseEntityExceptionHandler`) → `IllegalArgumentException` = 400 problem+json with `code: VALIDATION_ERROR`.
 
 ## 5. Incident detection (concurrency-safe) 📝
 

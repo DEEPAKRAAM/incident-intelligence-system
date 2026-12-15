@@ -21,8 +21,8 @@
 |---|---|---|---|---|
 | Kafka 4.3.2 (KRaft mode, no ZooKeeper) | 9092 | ~0.35 GB measured (heap capped 512 MB) | Day 1 | ✅ compose verified |
 | Kafka UI v1.5.1 (kafbat) | 8085 | ~0.3 GB measured | Day 1 | ✅ compose verified |
-| Elasticsearch (single node, heap 1 GB) | 9200 | ~1.5 GB | Day 2 | 📝 |
-| Kibana | 5601 | ~0.8–1 GB | Day 2 | 📝 |
+| Elasticsearch 9.5.7 (single node, heap 1 GB, security off locally) | 9200 | ~1.5 GB | Day 2 | ✅ compose verified (green) |
+| Kibana 9.5.7 | 5601 | ~0.8–1 GB | Day 2 | ✅ compose verified |
 | PostgreSQL | 5432 | ~0.2 GB | Day 3 | 📝 |
 | Ollama (native, **not** Docker — uses the Mac GPU) | 11434 | ~2.5–3.5 GB with a 3B model | Day 4 | 📝 |
 | Spring Boot app (native JVM) | 8080 | ~0.5 GB | Day 1 | 📝 |

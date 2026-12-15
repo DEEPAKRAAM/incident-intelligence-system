@@ -31,7 +31,8 @@
 | GET | `/api/incidents` | List incidents. Filters: `status`, `severity`, `serviceName`; paginated | read | 200 | 📝 |
 | GET | `/api/incidents/{incidentId}` | Incident details (`INC-1001`) | read | 200 / 404 | 📝 |
 | GET | `/api/incidents/summary` | Counts: total, open, by severity, by service | read | 200 | 📝 |
-| GET | `/api/logs` | Search logs: `serviceName`, `logLevel`, `from`, `to`, `correlationId`, `exceptionType`; paginated | read | 200 / 503 if ES off | 📝 |
+| GET | `/api/logs` | Search logs: `serviceName`, `logLevel`, `from`, `to` (ISO-8601), `correlationId`, `exceptionType`; `page` (≥0), `size` (1–100, default 20); newest first | read | 200 / 400 / 503 if ES off | ✅ |
+| GET | `/api/logs/top-errors` | **Added:** top recurring ERRORs grouped by exceptionType + service. `serviceName` (optional), `minutes` 1–1440 (default 60), `limit` 1–50 (default 10) | read | 200 / 400 / 503 | ✅ |
 | GET | `/api/incidents/{incidentId}/analysis` | Latest AI analysis | read | 200 / 404 | 📝 |
 | PATCH | `/api/incidents/{incidentId}/status` | Change status. Body `{"status":"RESOLVED","note":"..."}` | admin | 200 / 409 invalid transition | 📝 |
 | POST | `/api/incidents/{incidentId}/reanalyze` | Queue a new AI analysis | admin | 202 / 409 if one is running | 📝 |
@@ -102,6 +103,17 @@ curl -s -X POST "localhost:8080/api/simulator/scenarios/PAYMENT_GATEWAY_TIMEOUT?
 
 # 50 normal logs
 curl -s -X POST "localhost:8080/api/simulator/traffic?count=50"
+
+# search: payment errors, 20 per page
+curl -s "localhost:8080/api/logs?serviceName=payment-service&logLevel=ERROR"
+# {"content":[...],"page":0,"size":20,"totalElements":15,"totalPages":1}
+
+# search by time range
+curl -s "localhost:8080/api/logs?from=2026-12-15T00:00:00Z&to=2026-12-15T23:59:59Z&size=5"
+
+# top recurring errors in the last 24 h
+curl -s "localhost:8080/api/logs/top-errors?minutes=1440"
+# [{"serviceName":"payment-service","exceptionType":"java.net.SocketTimeoutException","count":15}]
 
 # validation error -> 400 problem+json
 curl -s -X POST "localhost:8080/api/simulator/traffic?count=5000"

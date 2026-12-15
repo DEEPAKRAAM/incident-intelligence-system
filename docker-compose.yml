@@ -1,6 +1,6 @@
 # Local infrastructure for development.
 # All images are multi-arch and run natively on Apple Silicon (arm64).
-# Day 1: Kafka + Kafka UI. Elasticsearch, Kibana and PostgreSQL are added on later days.
+# Day 1: Kafka + Kafka UI. Day 2: Elasticsearch + Kibana. PostgreSQL is added on Day 3.
 
 name: incident-intel
 
@@ -59,5 +59,37 @@ services:
       kafka:
         condition: service_healthy
 
+  elasticsearch:
+    image: elasticsearch:9.5.7         # same 9.5.x line as the Java client in Spring Boot 4.2 (9.5.6)
+    container_name: elasticsearch
+    ports:
+      - "9200:9200"                    # REST API used by the app and by curl
+    environment:
+      discovery.type: single-node      # one node, no cluster discovery
+      xpack.security.enabled: "false"  # LOCAL ONLY: no password/TLS. Never do this on a public server.
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"    # fixed 1 GB heap (min = max avoids resize pauses)
+      cluster.routing.allocation.disk.threshold_enabled: "false"  # don't go read-only when the Mac disk is fairly full
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  kibana:
+    image: kibana:9.5.7                # must match the Elasticsearch version
+    container_name: kibana
+    ports:
+      - "5601:5601"                    # open http://localhost:5601
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      NODE_OPTIONS: "--max-old-space-size=800"   # cap Kibana's memory
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
 volumes:
   kafka-data:
+  es-data:
