@@ -6,6 +6,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true              # errors returned as RFC 9457 JSON (application/problem+json)
+  elasticsearch:
+    uris: ${ELASTICSEARCH_URIS:http://localhost:9200}
+    connection-timeout: 2s       # fail fast if Elasticsearch is unreachable
+    socket-timeout: 10s          # max wait for a response
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}   # env var overrides the default
     producer:
@@ -38,6 +42,9 @@ app:
     dead-letter-topic: application-logs-dlt
     partitions: 3
     replication-factor: 1        # only 1 broker locally; production would use 3
+  elasticsearch:
+    enabled: true                # index logs into Elasticsearch (the ec2 profile will turn this off)
+    index-name: application-logs
   simulator:
     enabled: false               # safe default: OFF. Turned on in application-local.yml
     seed: 42                     # same seed -> same generated messages (reproducible)

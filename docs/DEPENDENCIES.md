@@ -23,7 +23,8 @@
 | `spring-boot-starter-validation` | `@Valid`, `@NotBlank` etc. on requests and log events | 1 | ✅ |
 | `spring-boot-starter-actuator` | `/actuator/health` for EC2 checks and the CI/CD health check | 1 | ✅ |
 | `spring-boot-starter-*-test` (webmvc, kafka, validation, actuator) | JUnit 5, Mockito, AssertJ, Spring test slices | 1 | ✅ |
-| `spring-boot-starter-data-elasticsearch` | Index and search logs, aggregations | 2 | 📝 |
+| `spring-boot-starter-data-elasticsearch` | Index and search logs, aggregations. Brings the Elasticsearch Java client 9.5.6 | 2 | ✅ |
+| `spring-boot-starter-data-elasticsearch-test` | Test support for Elasticsearch | 2 | ✅ |
 | `spring-boot-starter-data-jpa` | Entities and repositories for PostgreSQL | 3 | 📝 |
 | `postgresql` (JDBC driver) | Connect to PostgreSQL | 3 | 📝 |
 | `flyway-core` + `flyway-database-postgresql` | Versioned SQL migrations (same schema locally and on EC2) | 3 | 📝 |
@@ -47,8 +48,8 @@
 |---|---|---|---|
 | `apache/kafka:4.3.2` (KRaft) | Official Kafka image, no ZooKeeper needed | 1 | ✅ |
 | `kafbat/kafka-ui:v1.5.1` | See topics, messages, consumer lag in a browser (maintained fork of provectus Kafka UI) | 1 | ✅ |
-| `elasticsearch` | Log storage and search | 2 | 📝 |
-| `kibana` (same version as ES) | Dashboards | 2 | 📝 |
+| `elasticsearch:9.5.7` | Log storage and search. Same 9.5.x line as the Java client Boot 4.2 manages (`elasticsearch-client.version` 9.5.6) | 2 | ✅ |
+| `kibana:9.5.7` (same version as ES) | Dashboards | 2 | ✅ |
 | `postgres` | Relational data | 3 | 📝 |
 
 Exact image tags are pinned in `docker-compose.yml` when each is added (no `latest`).

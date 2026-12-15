@@ -75,8 +75,8 @@ Details and trade-offs: [INFRASTRUCTURE.md](INFRASTRUCTURE.md).
 | Kafka | Durable buffer between producers and consumers, enables replay | ✅ |
 | Kafka Consumer | Reads logs, retries, sends poison messages to DLT | ✅ |
 | Log Ingestion Service | One entry point for processing a log (used by Kafka **and** HTTP ingest) | 🚧 validation + metrics done |
-| Elasticsearch | Stores and searches raw logs, aggregations | 📝 |
-| Kibana | Dashboards over Elasticsearch | 📝 |
+| Elasticsearch | Stores and searches raw logs, aggregations | ✅ indexing + search + top-errors |
+| Kibana | Dashboards over Elasticsearch (5 charts, exported to `kibana/`) | ✅ |
 | Incident Detector | Counts errors per fingerprint in time buckets, opens/updates incidents | 📝 |
 | PostgreSQL | Source of truth for incidents, AI results, audit, digests | 📝 |
 | LLM Analysis Service | Masks data, prompts Ollama, validates JSON, persists result | 📝 |
