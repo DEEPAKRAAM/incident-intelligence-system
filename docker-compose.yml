@@ -1,0 +1,63 @@
+# Local infrastructure for development.
+# All images are multi-arch and run natively on Apple Silicon (arm64).
+# Day 1: Kafka + Kafka UI. Elasticsearch, Kibana and PostgreSQL are added on later days.
+
+name: incident-intel
+
+services:
+
+  kafka:
+    image: apache/kafka:4.3.2          # official image, KRaft mode (no ZooKeeper)
+    container_name: kafka
+    ports:
+      - "9092:9092"                    # used by the Spring Boot app on the Mac
+    environment:
+      # --- KRaft: this single node is both broker and controller ---
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # --- Listeners ---
+      # HOST     -> for apps on the Mac        (localhost:9092)
+      # INTERNAL -> for other containers       (kafka:29092), e.g. Kafka UI
+      # CONTROLLER -> KRaft internal traffic   (kafka:9093)
+      KAFKA_LISTENERS: HOST://0.0.0.0:9092,INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      # --- Single-node settings (replication factor must be 1 with one broker) ---
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"   # topics are created explicitly by the app
+      KAFKA_LOG_RETENTION_HOURS: 24              # keep local disk usage small
+
+      # --- Keep memory low on a 16 GB Mac ---
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  kafka-ui:
+    image: kafbat/kafka-ui:v1.5.1      # maintained fork of the original Kafka UI
+    container_name: kafka-ui
+    ports:
+      - "8085:8080"                    # open http://localhost:8085
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      JAVA_OPTS: "-Xmx256m"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+volumes:
+  kafka-data:

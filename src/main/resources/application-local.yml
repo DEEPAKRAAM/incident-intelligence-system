@@ -1,0 +1,8 @@
+# Local development profile (active by default). Everything runs on the Mac.
+app:
+  simulator:
+    enabled: true                # exposes /api/simulator/** to publish fake logs
+
+logging:
+  level:
+    com.incidentintel: DEBUG     # show our own debug logs (e.g. partition + offset of each published log)

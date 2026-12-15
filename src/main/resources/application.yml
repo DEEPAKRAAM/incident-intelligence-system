@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: incident-intelligence
+  profiles:
+    default: local               # no profile given -> use "local" (application-local.yml). EC2 will run with "ec2".
+  mvc:
+    problemdetails:
+      enabled: true              # errors returned as RFC 9457 JSON (application/problem+json)
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}   # env var overrides the default
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer          # key = serviceName (text)
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer  # value = LogEvent as JSON
+      acks: all                  # leader waits for all in-sync replicas before confirming -> no silent loss
+      properties:
+        enable.idempotence: true # broker drops duplicates caused by producer retries
+        linger.ms: 10            # wait up to 10 ms to batch messages together -> fewer network calls
+        spring.json.add.type.headers: false   # plain JSON, no Java class names in headers
+    consumer:
+      group-id: incident-intel-processor     # all app instances share this group -> partitions are split between them
+      auto-offset-reset: earliest            # new group with no saved offset? start from the oldest message
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer wraps the JSON deserializer: bad JSON becomes an error we can send
+      # to the DLT, instead of crashing the consumer in an endless loop ("poison pill").
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.value.default.type: com.incidentintel.logs.LogEvent   # JSON -> LogEvent
+        spring.json.use.type.headers: false                              # don't trust class names from headers
+        max.poll.records: 100              # at most 100 records per poll
+    listener:
+      concurrency: 3                       # 3 consumer threads = 1 per partition
+      ack-mode: record                     # commit the offset after EACH record succeeds (at-least-once)
+
+app:
+  kafka:
+    logs-topic: application-logs
+    dead-letter-topic: application-logs-dlt
+    partitions: 3
+    replication-factor: 1        # only 1 broker locally; production would use 3
+  simulator:
+    enabled: false               # safe default: OFF. Turned on in application-local.yml
+    seed: 42                     # same seed -> same generated messages (reproducible)
+    environment: ${APP_ENVIRONMENT:local}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health          # expose only /actuator/health (needed by EC2 + CI/CD checks)
